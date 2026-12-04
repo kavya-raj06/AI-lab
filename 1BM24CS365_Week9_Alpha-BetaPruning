@@ -1,0 +1,90 @@
+
+def alpha_beta(node, alpha, beta, is_max, path="Root"):
+    global leaves_evaluated, pruned
+
+    if isinstance(node, int):
+        leaves_evaluated += 1
+        return node, path
+
+    if is_max:
+        best = float('-inf')
+        best_path = None
+
+        for i, child in enumerate(node):
+            child_path = path + "." + str(i)
+
+            value, result_path = alpha_beta(
+                child, alpha, beta, False, child_path
+            )
+
+            if value > best:
+                best = value
+                best_path = result_path
+
+            alpha = max(alpha, best)
+
+            if alpha >= beta:
+                for j in range(i + 1, len(node)):
+                    pruned.append(
+                        (path + "." + str(j), node[j])
+                    )
+                break
+
+        return best, best_path
+
+    else:
+        best = float('inf')
+        best_path = None
+
+        for i, child in enumerate(node):
+            child_path = path + "." + str(i)
+
+            value, result_path = alpha_beta(
+                child, alpha, beta, True, child_path
+            )
+
+            if value < best:
+                best = value
+                best_path = result_path
+
+            beta = min(beta, best)
+
+            if alpha >= beta:
+                for j in range(i + 1, len(node)):
+                    pruned.append(
+                        (path + "." + str(j), node[j])
+                    )
+                break
+
+        return best, best_path
+
+
+# Input tree
+tree = [
+    [[10, 9], [14, 18]],
+    [[5, 4], [50, 3]]
+]
+
+leaves_evaluated = 0
+pruned = []
+
+root_value, best_path = alpha_beta(
+    tree, float('-inf'), float('inf'), True
+)
+
+print("Root value:", root_value)
+print("Best path:", best_path)
+print("Pruned branches:", pruned)
+print("Leaves evaluated:", leaves_evaluated, "/ 8")
+
+# Minimax verification
+def minimax(node, is_max=True):
+    if isinstance(node, int):
+        return node
+
+    values = [minimax(child, not is_max) for child in node]
+
+    return max(values) if is_max else min(values)
+
+
+print("Minimax check:", minimax(tree))
