@@ -1,0 +1,96 @@
+
+def forward_chain(facts, rules, query):
+    facts = set(facts)
+    if query in facts:
+        return True
+    iteration = 1
+    while True:
+        new_facts = set()
+        for premises, conclusion in rules:
+            substitutions = [{}]
+            for premise in premises:
+                matched = []
+                for fact in facts:
+                    theta = unify(premise, fact, {})
+                    if theta is not None:
+                        matched.append(theta)
+                next_subs = []
+                for old in substitutions:
+                    for new in matched:
+                        combined = old.copy()
+                        combined.update(new)
+                        next_subs.append(combined)
+
+                substitutions = next_subs
+
+            for theta in substitutions:
+                result = substitute(conclusion, theta)
+
+                if result not in facts:
+                    new_facts.add(result)
+                    print(f"Iteration {iteration}: {result}")
+
+                if result == query:
+                    return True
+
+        if not new_facts:
+            return False
+
+        facts.update(new_facts)
+        iteration += 1
+
+
+def unify(pattern, fact, theta):
+    if pattern[0] != fact[0]:
+        return None
+
+    result = theta.copy()
+
+    for p, f in zip(pattern[1:], fact[1:]):
+        if p.islower() and len(p) == 1:
+            if p in result and result[p] != f:
+                return None
+            result[p] = f
+        elif p != f:
+            return None
+
+    return result
+
+
+def substitute(expression, theta):
+    return (
+        expression[0],
+        *[theta.get(x, x) for x in expression[1:]]
+    )
+
+
+facts = [
+    ("Owns", "A", "T1"),
+    ("Missile", "T1"),
+    ("American", "Robert"),
+    ("Enemy", "A", "America")
+]
+
+rules = [
+    ([("American", "p"),
+      ("Weapon", "q"),
+      ("Sells", "p", "q", "r"),
+      ("Hostile", "r")],
+     ("Criminal", "p")),
+
+    ([("Missile", "x"), ("Owns", "A", "x")],
+     ("Sells", "Robert", "x", "A")),
+
+    ([("Missile", "x")],
+     ("Weapon", "x")),
+
+    ([("Enemy", "x", "America")],
+     ("Hostile", "x"))
+]
+
+query = ("Criminal", "Robert")
+
+if forward_chain(facts, rules, query):
+    print("GOAL REACHED: Criminal(Robert)")
+else:
+    print("GOAL NOT PROVED")
