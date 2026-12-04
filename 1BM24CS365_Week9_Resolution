@@ -1,0 +1,135 @@
+
+def resolve(c1, c2):
+    for i, lit1 in enumerate(c1):
+        for j, lit2 in enumerate(c2):
+
+            if lit1[0] != lit2[0]:
+                continue
+
+            if lit1[1] == lit2[1]:
+                continue
+
+            if lit1[2] != lit2[2]:
+                continue
+
+            if lit1[1] == "+":
+                positive, negative = lit1, lit2
+            else:
+                positive, negative = lit2, lit1
+
+            theta = {}
+
+            if len(positive[3]) != len(negative[3]):
+                continue
+
+            valid = True
+
+            for a, b in zip(positive[3], negative[3]):
+                if a.islower():
+                    theta[a] = b
+                elif b.islower():
+                    theta[b] = a
+                elif a != b:
+                    valid = False
+                    break
+
+            if not valid:
+                continue
+
+            result = []
+
+            for k, lit in enumerate(c1):
+                if k != i:
+                    result.append(substitute_literal(lit, theta))
+
+            for k, lit in enumerate(c2):
+                if k != j:
+                    result.append(substitute_literal(lit, theta))
+
+            if not result:
+                return []
+
+            return result
+
+    return None
+
+
+def substitute_literal(lit, theta):
+    return (
+        lit[0],
+        lit[1],
+        lit[2],
+        tuple(theta.get(x, x) for x in lit[3])
+    )
+
+
+def resolution(kb, query):
+    support = [query]
+    clauses = kb.copy()
+
+    while support:
+        new_clauses = []
+
+        for c1 in support:
+            for c2 in clauses:
+                result = resolve(c1, c2)
+
+                if result == []:
+                    print("EMPTY CLAUSE DERIVED")
+                    return True
+
+                if result is not None:
+                    result = tuple(result)
+
+                    if result not in clauses and result not in new_clauses:
+                        new_clauses.append(result)
+                        print("Resolvent:", result)
+
+        if not new_clauses:
+            return False
+
+        clauses.extend(new_clauses)
+        support = new_clauses
+
+    return False
+
+
+# Literal format:
+# (predicate, sign, unused, arguments)
+# + means positive, - means negative
+
+kb = [
+    [("likes", "+", "", ("John", "x")),
+     ("food", "-", "", ("x",))],
+
+    [("food", "+", "", ("Apple",))],
+
+    [("food", "+", "", ("Vegetables",))],
+
+    [("eats", "-", "", ("y", "z")),
+     ("killed", "+", "", ("y",)),
+     ("food", "+", "", ("z",))],
+
+    [("eats", "+", "", ("Anil", "Peanuts"))],
+
+    [("alive", "+", "", ("Anil",))],
+
+    [("eats", "-", "", ("Anil", "w")),
+     ("eats", "+", "", ("Harry", "w"))],
+
+    [("killed", "+", "", ("g",)),
+     ("alive", "+", "", ("g",))],
+
+    [("alive", "-", "", ("k",)),
+     ("killed", "-", "", ("k",))]
+]
+
+# Negated goal
+negated_goal = [
+    ("likes", "-", "", ("John", "Peanuts"))
+]
+
+if resolution(kb, negated_goal):
+    print("Hence proved: likes(John, Peanuts)")
+else:
+    print("NOT PROVED")
